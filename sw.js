@@ -1,7 +1,8 @@
-/* Champions Stat Trainer offline worker.
+/* Champions Stat Trainer offline worker (v2).
    App files: network first so updates arrive, cached copy when offline.
-   Pictures and fonts: cached after the first time they load. */
-const APP = 'cst-app-v1', MEDIA = 'cst-media-v1';
+   Pictures and fonts: cached after the first time they load.
+   Data requests (like the Pokémon data check) always go to the network. */
+const APP = 'cst-app-v2', MEDIA = 'cst-media-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -15,7 +16,8 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))));
     return;
   }
-  if (/(^|\.)githubusercontent\.com$|pokemonshowdown\.com$|fonts\.googleapis\.com$|fonts\.gstatic\.com$/.test(url.hostname)) {
+  const media = req.destination === 'image' || req.destination === 'font' || req.destination === 'style';
+  if (media && /(^|\.)githubusercontent\.com$|pokemonshowdown\.com$|fonts\.googleapis\.com$|fonts\.gstatic\.com$/.test(url.hostname)) {
     e.respondWith(caches.open(MEDIA).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') c.put(req, res.clone());
       return res;
